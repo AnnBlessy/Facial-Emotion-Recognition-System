@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotion Detection Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .video-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .video-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .video-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #95a5a6;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.active {
+            background: #2ecc71;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .video-frame-container {
+            position: relative;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .video-frame {
+            width: 100%;
+            display: block;
+            min-height: 480px;
+        }
+
+        .video-overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-clear {
+            background: linear-gradient(135deg, #4776e6 0%, #8e54e9 100%);
+        }
+
+        .btn-screenshot {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+
+        .stats-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .current-emotion {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .current-emotion-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .emotion-value {
+            font-size: 3.5em;
+            font-weight: bold;
+            margin: 15px 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .confidence-value {
+            font-size: 1.3em;
+            opacity: 0.95;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .stat-box {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border: 2px solid #ecf0f1;
+            transition: all 0.3s;
+        }
+
+        .stat-box:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            border-color: #667eea;
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #7f8c8d;
+            margin-top: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .emotion-bars {
+            margin-top: 20px;
+        }
+
+        .emotion-bar {
+            margin-bottom: 15px;
+        }
+
+        .emotion-bar-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .emotion-bar-track {
+            height: 25px;
+            background: #ecf0f1;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .emotion-bar-fill {
+            height: 100%;
+            border-radius: 12px;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            padding-left: 10px;
+            color: white;
+            font-weight: bold;
+            font-size: 0.85em;
+        }
+
+        .footer {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .footer-stats {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-bottom: 10px;
+        }
+
+        .footer-stat {
+            font-size: 0.9em;
+        }
+
+        .footer-stat strong {
+            color: #3498db;
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .controls {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .emotion-value {
+                font-size: 2.5em;
+            }
+
+            .stat-value {
+                font-size: 2em;
+            }
+
+            .footer-stats {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎭 Emotion Detection Dashboard</h1>
+            <p>Real-time facial emotion recognition powered by deep learning</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Left Panel: Video Feed -->
+            <div class="video-section">
+                <div class="video-header">
+                    <div class="video-title">📹 Live Camera Feed</div>
+                    <div class="status-indicator">
+                        <span id="statusText">Ready</span>
+                        <div class="status-dot" id="statusDot"></div>
+                    </div>
+                </div>
+
+                <div class="video-frame-container">
+                    <img class="video-frame" id="videoFeed" src="{{ url_for('video_feed') }}" alt="Video Feed">
+                    <div class="video-overlay">
+                        <div id="fpsDisplay">FPS: --</div>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <button class="btn btn-clear" onclick="clearData()">
+                        🗑️ Clear Data
+                    </button>
+                    <button class="btn btn-screenshot" onclick="takeScreenshot()">
+                        📷 Screenshot
+                    </button>
+                    <button class="btn btn-download" onclick="downloadReport()">
+                        📊 Download Report
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Panel: Statistics -->
+            <div class="stats-section">
+                <!-- Current Emotion Display -->
+                <div class="current-emotion">
+                    <div class="current-emotion-label">Current Emotion</div>
+                    <div class="emotion-value" id="currentEmotion">---</div>
+                    <div class="confidence-value" id="currentConfidence">Confidence: ---%</div>
+                </div>
+
+                <!-- Quick Stats Grid -->
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-value" id="totalDetections">0</div>
+                        <div class="stat-label">Total Detections</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="dominantEmotion">---</div>
+                        <div class="stat-label">Dominant</div>
+                    </div>
+                </div>
+
+                <!-- Bar Chart -->
+                <div class="chart-container">
+                    <div class="chart-title">📊 Emotion Distribution</div>
+                    <canvas id="emotionChart"></canvas>
+                </div>
+
+                <!-- Emotion Bars -->
+                <div class="chart-container">
+                    <div class="chart-title">📈 Live Percentages</div>
+                    <div class="emotion-bars" id="emotionBars"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <div class="footer-stats">
+                <div class="footer-stat">
+                    <strong>Session Start:</strong> <span id="sessionStart">--:--:--</span>
+                </div>
+                <div class="footer-stat">
+                    <strong>Runtime:</strong> <span id="runtime">00:00</span>
+                </div>
+                <div class="footer-stat">
+                    <strong>Avg FPS:</strong> <span id="avgFps">--</span>
+                </div>
+            </div>
+            <p style="margin-top: 10px; opacity: 0.8;">© 2026 Emotion Detection System | Powered by TensorFlow & Flask</p>
+        </div>
+    </div>
+
+    <script>
+        // Emotion colors matching Python
+        const emotionColors = {
+            'Angry': '#e74c3c',
+            'Disgust': '#27ae60',
+            'Fear': '#9b59b6',
+            'Happy': '#2ecc71',
+            'Sad': '#3498db',
+            'Surprise': '#f39c12',
+            'Neutral': '#95a5a6'
+        };
+
+        const emotions = ['Angry', 'Disgust', 'Fear', 'Happy', 'Sad', 'Surprise', 'Neutral'];
+
+        // Initialize Chart
+        const ctx = document.getElementById('emotionChart').getContext('2d');
+        const emotionChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: emotions,
+                datasets: [{
+                    data: [0, 0, 0, 0, 0, 0, 0],
+                    backgroundColor: emotions.map(e => emotionColors[e]),
+                    borderWidth: 3,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: {
+                                size: 12,
+                                weight: 'bold'
+                            }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.parsed || 0;
+                                return `${label}: ${value.toFixed(1)}%`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Initialize emotion bars
+        function initializeEmotionBars() {
+            const container = document.getElementById('emotionBars');
+            container.innerHTML = emotions.map(emotion => `
+                <div class="emotion-bar">
+                    <div class="emotion-bar-label">
+                        <span>${emotion}</span>
+                        <span id="percent-${emotion}">0%</span>
+                    </div>
+                    <div class="emotion-bar-track">
+                        <div class="emotion-bar-fill" id="bar-${emotion}" 
+                             style="width: 0%; background: ${emotionColors[emotion]};">
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        initializeEmotionBars();
+
+        // Session tracking
+        let sessionStartTime = new Date();
+        document.getElementById('sessionStart').textContent = sessionStartTime.toLocaleTimeString();
+
+        // Update stats from server
+        function updateStats() {
+            fetch('/stats')
+                .then(response => response.json())
+                .then(data => {
+                    // Update current emotion
+                    document.getElementById('currentEmotion').textContent = data.current_emotion;
+                    document.getElementById('currentConfidence').textContent = 
+                        `Confidence: ${data.current_confidence.toFixed(1)}%`;
+
+                    // Update stats
+                    document.getElementById('totalDetections').textContent = 
+                        data.total_detections.toLocaleString();
+
+                    // Find dominant emotion
+                    const percentages = data.emotion_percentages;
+                    const dominant = Object.keys(percentages).reduce((a, b) => 
+                        percentages[a] > percentages[b] ? a : b
+                    );
+                    document.getElementById('dominantEmotion').textContent = dominant;
+
+                    // Update chart
+                    emotionChart.data.datasets[0].data = emotions.map(e => percentages[e]);
+                    emotionChart.update('none'); // No animation for smooth updates
+
+                    // Update emotion bars
+                    emotions.forEach(emotion => {
+                        const percent = percentages[emotion];
+                        document.getElementById(`bar-${emotion}`).style.width = `${percent}%`;
+                        document.getElementById(`percent-${emotion}`).textContent = `${percent.toFixed(1)}%`;
+                    });
+
+                    // Update status
+                    if (data.total_detections > 0) {
+                        document.getElementById('statusDot').classList.add('active');
+                        document.getElementById('statusText').textContent = 'Detecting';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching stats:', error);
+                });
+        }
+
+        // Update runtime
+        function updateRuntime() {
+            const now = new Date();
+            const diff = Math.floor((now - sessionStartTime) / 1000);
+            const minutes = Math.floor(diff / 60);
+            const seconds = diff % 60;
+            document.getElementById('runtime').textContent = 
+                `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+
+        // Clear data
+        function clearData() {
+            if (confirm('Clear all recorded data? This cannot be undone.')) {
+                fetch('/clear', { method: 'POST' })
+                    .then(response => response.json())
+                    .then(data => {
+                        alert('Data cleared successfully!');
+                        sessionStartTime = new Date();
+                        document.getElementById('sessionStart').textContent = 
+                            sessionStartTime.toLocaleTimeString();
+                        updateStats();
+                    })
+                    .catch(error => {
+                        alert('Error clearing data: ' + error);
+                    });
+            }
+        }
+
+        // Take screenshot
+        function takeScreenshot() {
+            const canvas = document.createElement('canvas');
+            const video = document.getElementById('videoFeed');
+            canvas.width = video.naturalWidth;
+            canvas.height = video.naturalHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+            
+            canvas.toBlob(blob => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `emotion_screenshot_${Date.now()}.jpg`;
+                a.click();
+                URL.revokeObjectURL(url);
+                alert('Screenshot saved!');
+            }, 'image/jpeg', 0.95);
+        }
+
+        // Download report
+        function downloadReport() {
+            fetch('/stats')
+                .then(response => response.json())
+                .then(data => {
+                    const report = generateHTMLReport(data);
+                    const blob = new Blob([report], { type: 'text/html' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `emotion_report_${Date.now()}.html`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    alert('Report downloaded!');
+                });
+        }
+
+        // Generate HTML report
+        function generateHTMLReport(data) {
+            const now = new Date();
+            const percentages = data.emotion_percentages;
+            
+            const emotionBars = emotions.map(emotion => {
+                const percent = percentages[emotion];
+                return `
+                    <div style="margin: 15px 0;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                            <strong>${emotion}</strong>
+                            <span>${percent.toFixed(1)}%</span>
+                        </div>
+                        <div style="background: #ecf0f1; height: 30px; border-radius: 5px; overflow: hidden;">
+                            <div style="width: ${percent}%; height: 100%; background: ${emotionColors[emotion]}; 
+                                        display: flex; align-items: center; padding-left: 10px; color: white; font-weight: bold;">
+                                ${data.emotion_counts[emotion]} detections
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            return `
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Emotion Detection Report</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 1000px; margin: 0 auto; padding: 20px; 
+               background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .container { background: white; padding: 40px; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+        h1 { color: #2c3e50; text-align: center; border-bottom: 3px solid #667eea; padding-bottom: 15px; }
+        .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 30px 0; }
+        .stat-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; 
+                     padding: 25px; border-radius: 10px; text-align: center; }
+        .stat-value { font-size: 2.5em; font-weight: bold; margin: 10px 0; }
+        .stat-label { opacity: 0.9; }
+        h2 { color: #34495e; margin-top: 40px; }
+        .footer { text-align: center; margin-top: 40px; color: #7f8c8d; padding-top: 20px; 
+                 border-top: 1px solid #ecf0f1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎭 Emotion Detection Report</h1>
+        <p style="text-align: center; color: #7f8c8d; font-size: 1.1em;">
+            Generated on ${now.toLocaleString()}
+        </p>
+        
+        <div class="summary">
+            <div class="stat-card">
+                <div class="stat-label">Total Detections</div>
+                <div class="stat-value">${data.total_detections}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Dominant Emotion</div>
+                <div class="stat-value">${data.current_emotion}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Confidence</div>
+                <div class="stat-value">${data.current_confidence.toFixed(1)}%</div>
+            </div>
+        </div>
+        
+        <h2>📊 Emotion Distribution</h2>
+        ${emotionBars}
+        
+        <div class="footer">
+            <p><strong>Emotion Detection System</strong> | Powered by TensorFlow & Flask</p>
+            <p>© 2026 All Rights Reserved</p>
+        </div>
+    </div>
+</body>
+</html>
+            `;
+        }
+
+        // Start updating
+        setInterval(updateStats, 500);  // Update every 500ms
+        setInterval(updateRuntime, 1000);  // Update runtime every second
+
+        // Initial update
+        updateStats();
+
+        console.log('🎭 Emotion Detection Dashboard Loaded');
+    </script>
+</body>
+</html>
