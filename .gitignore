@@ -1,2 +1,9 @@
 venv/
 data/FER13/
+data/*.npy
+models/*.h5
+*.h5
+*.npy
+__pycache__/
+*.pyc
+.DS_Store
